@@ -159,7 +159,7 @@ input:checked + span {
 <header>
   <div class="sub">6 maanden plan · met afvinken</div>
   <h1>Dieetplanner 2026</h1>
-  <div class="notice">Tik op een weeknummer om te springen. Vink per maaltijd, dag of week af. Let op: in een los HTML-bestand bewaart iPhone dit meestal niet na volledig afsluiten.</div>
+  <div class="notice">Tik op een weeknummer om te springen. Vink per maaltijd, dag of week af. <span id="opslagmelding">Let op: je vinkjes worden hier niet bewaard na afsluiten.</span></div>
   <nav class="nav"><a href='#week1'>1</a><a href='#week2'>2</a><a href='#week3'>3</a><a href='#week4'>4</a><a href='#week5'>5</a><a href='#week6'>6</a><a href='#week7'>7</a><a href='#week8'>8</a><a href='#week9'>9</a><a href='#week10'>10</a><a href='#week11'>11</a><a href='#week12'>12</a><a href='#week13'>13</a><a href='#week14'>14</a><a href='#week15'>15</a><a href='#week16'>16</a><a href='#week17'>17</a><a href='#week18'>18</a><a href='#week19'>19</a><a href='#week20'>20</a><a href='#week21'>21</a><a href='#week22'>22</a><a href='#week23'>23</a><a href='#week24'>24</a><a href='#week25'>25</a><a href='#week26'>26</a></nav>
 </header>
 <main class="container">
@@ -9317,5 +9317,71 @@ input:checked + span {
         </details>
         </section>
 </main>
+<script>
+(function () {
+  var SLEUTEL = 'dieetplanner2026.vinkjes';
+
+  // Leest de bewaarde vinkjes; onleesbare gegevens tellen als leeg.
+  function lees() {
+    var tekst = localStorage.getItem(SLEUTEL);
+    try {
+      var data = JSON.parse(tekst);
+      return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+    } catch (fout) {
+      return {};
+    }
+  }
+
+  function meld(tekst) {
+    document.getElementById('opslagmelding').textContent = tekst;
+  }
+
+  function bewaar(vakje, sleutel) {
+    try {
+      // Opnieuw lezen, zodat een tweede open tabblad niet wordt overschreven.
+      var data = lees();
+      if (vakje.checked) {
+        data[sleutel] = 1;
+      } else {
+        delete data[sleutel];
+      }
+      localStorage.setItem(SLEUTEL, JSON.stringify(data));
+    } catch (fout) {
+      meld('Let op: je laatste vinkje kon niet worden bewaard.');
+    }
+  }
+
+  var bewaard;
+  try {
+    // Schrijven testen: sommige browsers blokkeren opslag.
+    localStorage.setItem(SLEUTEL + '.test', '1');
+    localStorage.removeItem(SLEUTEL + '.test');
+    bewaard = lees();
+  } catch (fout) {
+    return; // De waarschuwing in de pagina blijft dan staan.
+  }
+
+  function koppel(vakje, sleutel) {
+    vakje.checked = bewaard[sleutel] === 1;
+    vakje.addEventListener('change', function () {
+      bewaar(vakje, sleutel);
+    });
+  }
+
+  // Sleutels volgen de plek in het plan, bijvoorbeeld week3-dag2-maaltijd1.
+  document.querySelectorAll('.week').forEach(function (week) {
+    koppel(week.querySelector('.weekcheck input'), week.id);
+    week.querySelectorAll('details').forEach(function (dag, d) {
+      var dagSleutel = week.id + '-dag' + (d + 1);
+      koppel(dag.querySelector('.daycheck input'), dagSleutel);
+      dag.querySelectorAll('.mealcheck input').forEach(function (vakje, m) {
+        koppel(vakje, dagSleutel + '-maaltijd' + (m + 1));
+      });
+    });
+  });
+
+  meld('Je vinkjes worden bewaard in deze browser op dit apparaat.');
+})();
+</script>
 </body>
 </html>
